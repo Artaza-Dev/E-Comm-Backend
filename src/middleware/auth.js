@@ -3,27 +3,25 @@ import jwt from 'jsonwebtoken';
 const auth = (req, res, next) => {
   try {
     if (!req.headers.authorization) {
-      res.status(401).json({ message: 'Please provide token' });
+      return res.status(401).json({ message: 'Please provide token' });
     }
-
-    const token = req.headers.authorization.split(' ');
-    if (token.length >= 2) {
+    const token = req.headers.authorization;
+    
+    if (token) {
       /* eslint-disable no-undef */
-      const decodedata = jwt.verify(token[1], process.env.JWTPHRASE);
-
+      const decodedata = jwt.verify(token, process.env.JWT_SECRET);
       if (decodedata?.id) {
         req.userId = decodedata?.id;
         req.email = decodedata?.email;
         next();
       } else {
-        res.status(401).json({ res: 'error', message: 'invalid token' });
+        return res.status(401).json({ res: 'error', message: 'invalid token' });
       }
     } else {
-      res.status(401).json({ res: 'error', message: 'invalid token' });
+      return res.status(401).json({ res: 'error', message: 'invalid token' });
     }
   } catch (error) {
-    console.log(error);
-    res.status(500).json({
+    return res.status(500).json({
       res: 'error',
       message: 'error in auth middleware',
     });

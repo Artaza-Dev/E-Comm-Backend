@@ -4,7 +4,6 @@ import User from "../models/User.js";
 import {
   checkUserByEmailData,
   creatUserData,
-  updateUserPasswordData,
 } from '../services/user.js';
 import { sendMail } from '../utils/sendEmail.js';
 import excludeitems from '../utils/exclude.js';
@@ -18,67 +17,43 @@ const signupCache = new Map();
 // Single API for signup (cache + register)
 export const registerUser = async (req, res) => {
   try {
-    const { sessionId, data, finalize } = req.body;
-
-    if (!sessionId) {
-      return res.status(400).json({ message: "SessionId is required" });
-    }
-
-    if (!finalize) {
-      // Cache step data
-      let existing = signupCache.get(sessionId) || {};
-      const merged = { ...existing, ...data };
-      signupCache.set(sessionId, merged);
-
-      return res.json({ message: "Step data cached successfully" });
-    }
-
-    // Final step → register user
-    const userData = signupCache.get(sessionId);
-    if (!userData) {
-      return res.status(400).json({ message: "No signup data found for this session" });
-    }
-
-    if (!userData.email || !userData.password) {
+    const { username, email, password } = req.body;
+    if (!username || !email || !password) {
       return res.status(400).json({ message: "Missing account details" });
     }
-
+    const user = await User.findOne({email});
+    if(user){
+      return res.status(409).json({ message: "Email already registered. Please login." });
+    }
+    let admin = await User.findOne({ role: "admin" });
+    let role = "user";
+    // If no admin exists, first user becomes admin
+    if (!admin) {
+      role = "admin";
+    }
+    
     // Hash password
-    const hashedPassword = await bcrypt.hash(userData.password, 10);
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
 
     // Save user in DB
-    const newUser = new User({
-      email: userData.email,
+    let createUser = await User.create({
+      username,
+      role,
+      email,
       password: hashedPassword,
-      companyName: userData.companyName,
-      contactPerson: userData.contactPerson,
-      gstNumber: userData.gstNumber,
-      panNumber: userData.panNumber,
-      billingAddress: userData.billingAddress,
-      billingCity: userData.billingCity,
-      billingZip: userData.billingZip,
-      billingCountry: userData.billingCountry,
-      billingPhone: userData.billingPhone,
-      shippingAddress: userData.shippingAddress,
-      shippingCity: userData.shippingCity,
-      shippingZip: userData.shippingZip,
-      shippingCountry: userData.shippingCountry,
-      shippingPhone: userData.shippingPhone,
     });
-
-    await newUser.save();
-
-    // Clear cached data
-    signupCache.delete(sessionId);
 
     return res.status(201).json({
       message: "User registered successfully",
-      userId: newUser._id,
+      userId: createUser._id,
+      role: createUser.role,
     });
   } catch (err) {
     return res.status(500).json({ message: "Server error", error: err.message });
   }
 };
+
 export const signin = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -100,7 +75,7 @@ export const signin = async (req, res) => {
         msg: "Invalid credentials"
       });
     }
-
+    
     // 3. Generate JWT token
     const token = jwt.sign(
       { email: user.email, id: user._id },
@@ -118,48 +93,9 @@ export const signin = async (req, res) => {
       token,
     });
   } catch (error) {
-    console.error("Signin error:", error);
     return res.status(500).json({
       res: "error",
       msg: "An error occurred during login"
     });
-  }
-};
-
-export const changePassword = async (req, res) => {
-  try {
-    const { email, password, newpassword } = req.body;
-    const checkuser = await checkUserByEmailData(email);
-    if (!checkuser) {
-      return res
-        .status(402)
-        .json({ res: 'success', msg: `User is not exists with ${email}` });
-    }
-    const validpassword = await bcrypt.compare(password, checkuser.password);
-    if (validpassword) {
-      const salt = await bcrypt.genSalt(10);
-      const passwordhash = await bcrypt.hash(newpassword, salt);
-      const updatepass = await updateUserPasswordData(
-        checkuser._id,
-        passwordhash
-      );
-      if (updatepass) {
-        res.status(200).json({
-          res: 'success',
-          msg: 'Password is changed',
-        });
-      } else {
-        res
-          .status(500)
-          .json({ res: 'error', msg: 'Error accourd in changing password' });
-      }
-    } else {
-      res
-        .status(500)
-        .json({ res: 'error', msg: 'Error accourd in changing password' });
-    }
-  } catch (error) {
-    console.log('error-------------------------->', error);
-    res.status(500).json({ res: 'error', msg: 'Error accourd' });
   }
 };

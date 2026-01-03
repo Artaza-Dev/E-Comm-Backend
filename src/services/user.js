@@ -6,7 +6,6 @@ export const checkUserByEmailData = async (email) => {
       email: email,
     });
   } catch (error) {
-    console.log('error--------------------->', error);
     return false;
   }
 };
@@ -17,7 +16,6 @@ export const creatUserData = async (data) => {
 
     return await result.save();
   } catch (error) {
-    console.log('error--------------------->', error);
     return false;
   }
 };
@@ -26,7 +24,6 @@ export const updateUserPasswordData = async (id, password) => {
   try {
     return await User.findByIdAndUpdate(id, { password: password });
   } catch (error) {
-    console.log('error--------------------->', error);
     return false;
   }
 };

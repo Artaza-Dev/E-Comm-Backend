@@ -1,7 +1,7 @@
 import userRoutes from '../routes/user.js';
-import categoryRoute from '../routes/category.js';
-import carRoute from '../routes/car.js';
 import express from 'express';
+import productRoutes from '../routes/product.js';
+import orderRoutes from '../routes/order.js';
 
 const router = express.Router();
 
@@ -11,12 +11,12 @@ const defaultRoutes = [
     route: userRoutes,
   },
   {
-    path: '/category',
-    route: categoryRoute,
+    path: '/product',
+    route: productRoutes,
   },
   {
-    path: '/car',
-    route: carRoute,
+    path: '/order',
+    route: orderRoutes,
   },
 ];
 

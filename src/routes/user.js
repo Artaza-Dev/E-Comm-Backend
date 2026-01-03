@@ -1,6 +1,6 @@
 import express from 'express';
 import userValidation from '../validation/user.js';
-import { signin, registerUser, changePassword } from '../controllers/user.js';
+import { signin, registerUser } from '../controllers/user.js';
 
 const router = express.Router();
 
@@ -8,6 +8,5 @@ const router = express.Router();
 router.post('/register', registerUser);
 
 router.post('/signin', userValidation, signin);
-router.post('/changepassword', changePassword);
 
 export default router;

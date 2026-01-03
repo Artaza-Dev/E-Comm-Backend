@@ -10,13 +10,9 @@ const userValidation = async (req, res, next) => {
     email: req.body.email,
     password: req.body.password,
   };
-  console.log('ss', payload);
   const { error } = validation.validate(payload);
   if (error) {
-    res.status(406);
-    return res
-      .status(406)
-      .json({ status: false, message: 'Error in category Data', error });
+    return res.status(406).json({ status: false, message: 'Error in category Data', error });
   } else {
     next();
   }
